@@ -1,0 +1,14 @@
+.github/workflows/build.yml
+  h_17b8d96e79ff1e 22,51-52,54-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e5f5abfac8fd11793a7b7c17dd72b909f21ca0a",
+  "prompts": {},
+  "humans": {
+    "h_17b8d96e79ff1e": {
+      "author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
