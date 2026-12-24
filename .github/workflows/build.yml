@@ -53,8 +53,9 @@ jobs:
           sed -i 's/^static bool Dusk2Dawn::/bool Dusk2Dawn::/' \
             "$LIB_DIR/Dusk2Dawn.cpp"
 
-          sed -i 's/<Math.h>/<math.h>/g' \
-            "$LIB_DIR/Dusk2Dawn.h"
+          sed -i 's/<Math\.h>/<math.h>/g' \
+            "$LIB_DIR/Dusk2Dawn.h" \
+            "$LIB_DIR/Dusk2Dawn.cpp"
 
       - name: Create empty secrets file
         run: touch secret.h
