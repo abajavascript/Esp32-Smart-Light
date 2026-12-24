@@ -1,0 +1,35 @@
+ADiagnostics.cpp
+  s_4c5a3037a2ff10::t_3560c25256b96c 1-119
+ADiagnostics.h
+  s_4c5a3037a2ff10::t_4e8dca2f53855d 1-4,7-21
+  s_4c5a3037a2ff10::t_79bbf771bceaf7 5-6
+AFirebase.h
+  s_4c5a3037a2ff10::t_5707614e1dac58 91-131,134
+  s_4c5a3037a2ff10::t_1b85a47e0a7428 6
+  s_4c5a3037a2ff10::t_d75eb4e5387066 189-198
+  s_4c5a3037a2ff10::t_2c1e085c0bb345 32
+Esp32-Smart-Light.ino
+  s_4c5a3037a2ff10::t_b3702ba1850b53 137-140,144-148
+  s_4c5a3037a2ff10::t_faeea216e20743 119-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87be7a8eeb36acf9907ccdd864ae449b6ed13319",
+  "prompts": {},
+  "humans": {
+    "h_17b8d96e79ff1e": {
+      "author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4c5a3037a2ff10": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "05887181-a59c-4d5a-b1f2-476ab40eefb0",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
