@@ -2,6 +2,7 @@
 #define AFirebase_h
 
 #include "ANTPTime.h"
+#include "AEventLog.h"
 
 //Firebase related
 #include <FirebaseESP32.h>
@@ -68,14 +69,17 @@ bool fbStoreSensorData(void){
     Serial.printf("Strore sensor IP to %s... %s\n", currentPath.c_str(), Firebase.setString/*Async*/(fbdo, currentPath.c_str(), ip.c_str()) ? "ok" : fbdo.errorReason().c_str());
   }
 
+  const char *src = eventLogLatestSrc();
   FirebaseJson jsonR;
   jsonR.set("r", relays.relayStatusAllStr());
+  if (src[0]) jsonR.set("src", String(src));
   currentPath = "/relays/" + deviceId + "/" + timePath;
   Serial.printf("Strore relay state to %s... %s\n", currentPath.c_str(), Firebase.set/*Async*/(fbdo, currentPath.c_str(), jsonR) ? "ok" : fbdo.errorReason().c_str());
 
   FirebaseJson jsonRL;
   jsonRL.set("r", relays.relayStatusAllStr());
   jsonRL.set("time", timePath);
+  if (src[0]) jsonRL.set("src", String(src));
   currentPath = "/sensors/" + deviceId + "/last";
   Serial.printf("Strore last relay status and time to %s... %s\n", currentPath.c_str(), Firebase.set/*Async*/(fbdo, currentPath.c_str(), jsonRL) ? "ok" : fbdo.errorReason().c_str());
 
@@ -234,10 +238,12 @@ void loadConfigFromFirebase(void) {
     return;
   }
   payload.trim();
+  uint16_t beforeMask = (uint16_t)relays.relayStatusAll();
   if (!payload.length() || !readDeviceConfig(payload)) {
     fbFailCommand(payload.length() ? "bad config" : "empty payload");
     return;
   }
+  eventLogConfig(beforeMask, (uint16_t)relays.relayStatusAll(), "load");
 
   fbClearCommand();
 }
@@ -284,8 +290,11 @@ void loadSchedulesFromFirebase(void) {
 }
 
 void resetConfigAndSchedules(void) {
+  uint16_t beforeMask = (uint16_t)relays.relayStatusAll();
   clearAllPreferences();
-  readDeviceConfig();
+  if (readDeviceConfig()) {
+    eventLogConfig(beforeMask, (uint16_t)relays.relayStatusAll(), "reset");
+  }
   readSchedulesConfig();
 
   fbClearCommand();

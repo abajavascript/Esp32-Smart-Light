@@ -6,6 +6,7 @@
 #include <TimeLib.h>
 #include "ARelay.h"
 #include "ADeviceConfig.h"
+#include "AEventLog.h"
 
 // ==================== ASchedule Class ====================
 ASchedule::ASchedule() {
@@ -114,7 +115,9 @@ boolean ASchedule::doAction(void){
     }
   }
 
-  return relayStatus != relays.relayStatusAll();
+  if (relayStatus == relays.relayStatusAll()) return false;
+  eventLogPushSchedule(_description.c_str(), (uint16_t)relayStatus, (uint16_t)relays.relayStatusAll());
+  return true;
 }
 
 // ==================== AScheduleArr Class ====================

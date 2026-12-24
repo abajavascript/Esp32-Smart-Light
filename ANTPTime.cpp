@@ -22,6 +22,12 @@ time_t getNow(void){
   return rawTime;
 }
 
+time_t getCachedNow(void) {
+  unsigned long rawTime = timeClient.getEpochTime();
+  if (year(rawTime) < 2020) return 0;
+  return uaTimezone.toLocal(rawTime);
+}
+
 String getTimeAsPath(void) {
   timeClient.update();
   unsigned long rawTime = timeClient.getEpochTime();

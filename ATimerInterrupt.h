@@ -4,6 +4,7 @@
 #include "ADeviceConfig.h"
 #include "AButton.h"
 #include "ARelay.h"
+#include "AEventLog.h"
 
 hw_timer_t * timer = NULL;
 portMUX_TYPE timerMux = portMUX_INITIALIZER_UNLOCKED;
@@ -17,7 +18,8 @@ void IRAM_ATTR onTimer() {
     switch (click) {
       case SHORT_CLICK:
       case LONG_CLICK:
-      case LONGLONG_CLICK:
+      case LONGLONG_CLICK: {
+        uint16_t beforeMask = (uint16_t)relays.relayStatusAll();
         for (int i = 0; i < buttons.getButtonActionsLength(idx); i++) {
           btnAction = buttons.getAction(idx, i);
           if (btnAction->click == click) {
@@ -46,7 +48,15 @@ void IRAM_ATTR onTimer() {
             }
           }
         }
+        uint16_t afterMask = (uint16_t)relays.relayStatusAll();
+        if (beforeMask != afterMask) {
+          int width = relays.getLength();
+          if (width < 0) width = 0;
+          if (width > 16) width = 16;
+          eventLogPushButtonIsr((uint8_t)idx, (uint8_t)click, beforeMask, afterMask, (uint8_t)width);
+        }
         break;
+      }
     }
   }
     if (relayStatus != relays.relayStatusAll()) {

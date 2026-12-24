@@ -7,6 +7,7 @@
 #include "AButton.h"
 #include "ARelay.h"
 #include "ASchedule.h"
+#include "AEventLog.h"
 
 //General configuration        
 //aaaaaaaaaa #define UPDATE_INTERVAL 600// 60 //interval in seconds to update sensors
@@ -21,9 +22,14 @@ void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
 
+  eventLogBegin();
+
   readDeviceConfig();
 
   readSchedulesConfig();
+
+  //Reset reason reaches NVS before the Wi-Fi startup delay.
+  eventLogBoot((uint16_t)relays.relayStatusAll());
 
   //Buttons live from the timer ISR. Start it before WiFiManager: a missing
   //router holds setup() on the config portal for up to 180 s.
@@ -94,6 +100,9 @@ void loop() {
     loadSchedulesFromFirebase();
   }
 
+  //Persist and upload before the early return, so an idle loop still drains the journal.
+  eventLogService();
+
   //wait for some period of second to collect and upload sensors only onece per UPDATE_INTERVAL seconds
   if ((millis() - updateTiming < UPDATE_INTERVAL * 1000) && (!fbCommandRefreshReceived) && (!fbCommandSetReceived) && (!relayStatusChanged)) return;
   updateTiming = millis();
@@ -107,7 +116,12 @@ void loop() {
     portEXIT_CRITICAL(&timerMux);
   }  
 
-  if (fbCommandSetReceived) relays.relaySetStatusAll(fbCommandSetNewState);
+  if (fbCommandSetReceived) {
+    uint16_t beforeMask = (uint16_t)relays.relayStatusAll();
+    relays.relaySetStatusAll(fbCommandSetNewState);
+    uint16_t afterMask = (uint16_t)relays.relayStatusAll();
+    if (beforeMask != afterMask) eventLogPushSet(beforeMask, afterMask);
+  }
   
   fbStoreSensorData();
   Serial.printf("Function fbStoreSensorData execution time: %u\n", millis() - updateTiming);
