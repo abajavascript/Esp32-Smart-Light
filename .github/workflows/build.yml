@@ -1,0 +1,62 @@
+name: ESP32 Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Esp32-Smart-Light
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: Esp32-Smart-Light
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 Core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@2.0.17
+
+      - name: Install libraries
+        run: |
+          arduino-cli lib update-index
+          arduino-cli lib install \
+            "Dusk2Dawn@1.0.1" \
+            "Firebase ESP32 Client@4.4.17" \
+            "GyverButton@3.8" \
+            "LinkedList@1.3.3" \
+            "NTPClient@3.2.1" \
+            "Time@1.6.1" \
+            "Timezone@1.3.2" \
+            "WiFiManager@2.0.17"
+
+      - name: Fix Dusk2Dawn compatibility
+        run: |
+          sed -i 's/^static bool Dusk2Dawn::/bool Dusk2Dawn::/' \
+            "$HOME/Arduino/libraries/Dusk2Dawn/Dusk2Dawn.cpp"
+
+      - name: Create empty secrets file
+        run: touch secret.h
+
+      - name: Compile firmware
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32 \
+            --output-dir build \
+            .
