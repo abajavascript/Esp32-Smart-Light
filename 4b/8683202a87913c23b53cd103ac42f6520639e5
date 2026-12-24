@@ -1,0 +1,50 @@
+ANTPTime.h
+  s_ac35dde49c4a41::t_4da153ce6885b2 5-6
+ASchedule.cpp
+  s_ac35dde49c4a41::t_6b33d57812f81a 118-120
+  s_ac35dde49c4a41::t_d86fb894dd0182 9
+AFirebase.h
+  s_ac35dde49c4a41::t_0c3771791fad37 72,75,82
+  s_ac35dde49c4a41::t_7b399b05b8898f 293,295-297
+  s_ac35dde49c4a41::t_b8c4412c14f213 241,246
+  s_ac35dde49c4a41::t_26636dbbd32d71 5
+AEventLog.cpp
+  s_ac35dde49c4a41::t_47671fa849762b 326-329,331-333,337-338
+  s_ac35dde49c4a41::t_3e0189dcac20d8 382
+  s_ac35dde49c4a41::t_01751913c90c6f 1-4,6-11,14-119,122-137,142-181,183-184,203-207,210-215,218-325,330,334-336,339-381,383-427
+  s_ac35dde49c4a41::t_3353670391d4b3 120-121
+  s_ac35dde49c4a41::t_5786595fe86d7f 195-198
+  s_ac35dde49c4a41::t_59bd929d671ccf 208-209,216-217
+  s_ac35dde49c4a41::t_02c9669bc4d967 138-141
+  s_ac35dde49c4a41::t_063e30dd99c81f 5,12-13
+  s_ac35dde49c4a41::t_372eb21ca3de8c 182,185-194,199-202
+ANTPTime.cpp
+  s_ac35dde49c4a41::t_0daf66bf2cd0ae 25-30
+AEventLog.h
+  s_ac35dde49c4a41::t_31b4aea81080fe 1-18
+ATimerInterrupt.h
+  s_ac35dde49c4a41::t_ec865656d8dcfc 7
+  s_ac35dde49c4a41::t_861aa03829d3f9 21-22,51-57,59
+Esp32-Smart-Light.ino
+  s_ac35dde49c4a41::t_0c05532f5e94d3 25-26,32
+  s_ac35dde49c4a41::t_ae933fd38e691b 10,33
+  s_ac35dde49c4a41::t_6a06cc73f94e84 103-105
+  s_ac35dde49c4a41::t_15505bfe07bc3c 119-124
+  s_ac35dde49c4a41::t_b042485d5a6ab0 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b8683202a87913c23b53cd103ac42f6520639e5",
+  "prompts": {},
+  "sessions": {
+    "s_ac35dde49c4a41": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "20b9655e-dfe7-45ac-ab1a-27df96b1dc9e",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
