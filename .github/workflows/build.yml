@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: Esp32-Smart-Light
 
@@ -48,8 +48,13 @@ jobs:
 
       - name: Fix Dusk2Dawn compatibility
         run: |
+          LIB_DIR="$HOME/Arduino/libraries/Dusk2Dawn"
+
           sed -i 's/^static bool Dusk2Dawn::/bool Dusk2Dawn::/' \
-            "$HOME/Arduino/libraries/Dusk2Dawn/Dusk2Dawn.cpp"
+            "$LIB_DIR/Dusk2Dawn.cpp"
+
+          sed -i 's/<Math.h>/<math.h>/g' \
+            "$LIB_DIR/Dusk2Dawn.h"
 
       - name: Create empty secrets file
         run: touch secret.h
