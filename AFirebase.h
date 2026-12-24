@@ -3,6 +3,7 @@
 
 #include "ANTPTime.h"
 #include "AEventLog.h"
+#include "ADiagnostics.h"
 
 //Firebase related
 #include <FirebaseESP32.h>
@@ -28,6 +29,7 @@ FirebaseAuth auth;
 /* Define the FirebaseConfig data for config data */
 FirebaseConfig config;
 volatile bool fbCommandRefreshReceived = false;
+volatile bool fbCommandDiagnosticsReceived = false; //set only by a live "refresh", never by one replayed on stream connect
 volatile bool fbCommandResetReceived = false;
 volatile bool fbCommandSaveConfigReceived = false;
 volatile bool fbCommandLoadConfigReceived = false;
@@ -86,8 +88,50 @@ bool fbStoreSensorData(void){
   return true;
 }
 
+//Writes the current ip and the whole diagnostics object in one request. mac, position and other children stay.
+//On failure returns false and fills reason.
+bool fbStoreDiagnostics(bool live, String &reason) {
+  if (!live) {
+    reason = "diagnostics skipped, send refresh again";
+    return false;
+  }
+  if (WiFi.status() != WL_CONNECTED || !Firebase.ready() || !deviceId.length()) {
+    reason = "diagnostics not connected";
+    return false;
+  }
+
+  ADiagnosticsApp app;
+  app.deviceType = "Esp32-Smart-Light";
+
+  FirebaseJson diagnostics;
+  diagnosticsCollect(diagnostics, app);
+  //Firebase replaces this with its own Unix time in milliseconds
+  FirebaseJson serverTime;
+  serverTime.add(".sv", "timestamp");
+  diagnostics.add("updatedAt", serverTime);
+
+  String currentIp = WiFi.localIP().toString();
+  FirebaseJson json;
+  json.add("ip", currentIp);
+  json.add("diagnostics", diagnostics);
+
+  String currentPath = "/sensorsList/" + deviceId;
+  bool ok = Firebase.updateNode(fbdo, currentPath.c_str(), json);
+  if (ok) ip = currentIp; //fbStoreSensorData has no need to write it again
+  else reason = "diagnostics " + fbdo.errorReason();
+  Serial.printf("Store diagnostics to %s... %s\n", currentPath.c_str(), ok ? "ok" : reason.c_str());
+  return ok;
+}
+
+bool fbCommandWaiting(void) {
+  return fbCommandRefreshReceived || fbCommandResetReceived || fbCommandSetReceived ||
+         fbCommandSaveConfigReceived || fbCommandLoadConfigReceived ||
+         fbCommandSaveSchedulesReceived || fbCommandLoadSchedulesReceived;
+}
+
 void fbClearCommandFlags(void) {
   fbCommandRefreshReceived = false;
+  fbCommandDiagnosticsReceived = false;
   fbCommandResetReceived = false;
   fbCommandSaveConfigReceived = false;
   fbCommandLoadConfigReceived = false;
@@ -142,8 +186,16 @@ void firebaseStreamCallback(StreamData data) {
   if (data.dataTypeEnum() != fb_esp_rtdb_data_type_string) return;
   String str = data.to<String>();
 
-  if (str == "refresh") //command that request update firebase realtime database with fresh information about relay state
-    fbCommandRefreshReceived = true;
+  if (str == "refresh") { //command that request update firebase realtime database with fresh information about relay state
+    //On every connect the stream first sends the value already stored, which can be an old command.
+    //maxPayloadLength restarts on connect, so that first value is the longest so far. A live "refresh" is
+    //shorter than the "Done ..." or "Error ..." it replaces.
+    bool replayed = data.payloadLength() >= data.maxPayloadLength();
+    //Without Wi-Fi at boot mac was empty and the stream covers commands of all devices
+    bool addressed = mac.length() && (data.streamPath().endsWith(mac) || data.dataPath() == "/" + mac);
+    if (!replayed && addressed) fbCommandDiagnosticsReceived = true;
+    fbCommandRefreshReceived = true; //last: loop() reads the flag above after this one
+  }
   
   if (str == "reset") //command that clear information in EEPROM sort of factory reset. Hardcoded defaults will be used
     fbCommandResetReceived = true;

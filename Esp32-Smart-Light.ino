@@ -116,16 +116,35 @@ void loop() {
     portEXIT_CRITICAL(&timerMux);
   }  
 
-  if (fbCommandSetReceived) {
+  //Take the commands now, so one that arrives during the uploads below is left for the next pass
+  bool refreshRequested = fbCommandRefreshReceived;
+  bool diagnosticsRequested = false;
+  if (refreshRequested) {
+    fbCommandRefreshReceived = false;
+    diagnosticsRequested = fbCommandDiagnosticsReceived;
+    fbCommandDiagnosticsReceived = false;
+  }
+  bool setRequested = fbCommandSetReceived;
+  fbCommandSetReceived = false;
+
+  if (setRequested) {
     uint16_t beforeMask = (uint16_t)relays.relayStatusAll();
     relays.relaySetStatusAll(fbCommandSetNewState);
     uint16_t afterMask = (uint16_t)relays.relayStatusAll();
     if (beforeMask != afterMask) eventLogPushSet(beforeMask, afterMask);
   }
   
+  //Only a refresh command gets here. Runs first because it also stores ip.
+  String diagnosticsError;
+  if (refreshRequested) fbStoreDiagnostics(diagnosticsRequested, diagnosticsError);
+
   fbStoreSensorData();
   Serial.printf("Function fbStoreSensorData execution time: %u\n", millis() - updateTiming);
 
-  if (fbCommandRefreshReceived || fbCommandSetReceived) fbClearCommand();
+  //A newer command already replaced this one in Firebase; its own pass will answer
+  if ((refreshRequested || setRequested) && !fbCommandWaiting()) {
+    if (diagnosticsError.length()) fbFailCommand(diagnosticsError);
+    else fbClearCommand();
+  }
   
 }
