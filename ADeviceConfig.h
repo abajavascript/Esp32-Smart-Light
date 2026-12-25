@@ -12,6 +12,10 @@ void clearAllPreferences(void);
 
 extern String deviceConfig;
 extern String schedulesConfig;
+// The live schedules are the factory list and NVS has no copy yet.
+extern bool schedulesUnpublished;
+// Writes the live schedules to NVS, so a later firmware with another factory list does not change them.
+bool storeSchedulesConfig(void);
 
 extern AButtonArr buttons;
 extern ARelayArr relays;

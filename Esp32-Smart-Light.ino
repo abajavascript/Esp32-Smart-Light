@@ -12,10 +12,12 @@
 //General configuration        
 //aaaaaaaaaa #define UPDATE_INTERVAL 600// 60 //interval in seconds to update sensors
 #define UPDATE_INTERVAL (60*60*24*30)// Тестово раз вмісяць
-#define UPDATE_SCHEDULES_INTERVAL 60 //interval in seconds to process schedules
-#define RECONNECT_WIFI_INTERVAL 900// check WiFi and reconnect every 15 min
+//Below a minute with a margin: a request that times out delays loop(), and a midnight schedule fires only during 00:00
+#define UPDATE_SCHEDULES_INTERVAL 20 //interval in seconds to process schedules
+#define UPLOAD_RETRY_INTERVAL 30 //interval in seconds to repeat a failed upload
 uint32_t updateTiming, updateSchedulesTiming;
-uint32_t reconnectWiFiMillis;
+bool uploadPending = true; //relay state not yet stored in Firebase; true at boot for the first upload
+uint32_t uploadFailedAt;
 
  
 void setup() {
@@ -32,36 +34,37 @@ void setup() {
   eventLogBoot((uint16_t)relays.relayStatusAll());
 
   //Buttons live from the timer ISR. Start it before WiFiManager: a missing
-  //router holds setup() on the config portal for up to 180 s.
+  //router holds setup() until the connection attempt times out.
   initTimerInterrupt();
 
-  initWiFi();  
-  //to force WiFi reconnect in loop, because router has 2-3 min to startup (after 3 minutes)
-  reconnectWiFiMillis = millis() - RECONNECT_WIFI_INTERVAL * 1000 + 3 * 60 * 1000;
+  initDeviceId();
 
+  //OTA and Firebase start from loop() when the station gets an IP
   initBasicOTA();
+  initWiFi();
 
-  initFirebase();
-
+  updateTiming = millis();
+  uploadFailedAt = millis() - UPLOAD_RETRY_INTERVAL * 1000;
   //to force immediate execution (after 3 second)
-  updateTiming = millis() - UPDATE_INTERVAL * 1000 + 3 * 1000;
   updateSchedulesTiming = millis() - UPDATE_SCHEDULES_INTERVAL * 1000 + 3 * 1000;
+  Serial.printf("[%lu] Setup done\n", millis());
 }
 
 void loop() {
+  static bool loopStarted = false;
+  if (!loopStarted) {
+    loopStarted = true;
+    Serial.printf("[%lu] Loop started\n", millis());
+  }
+
+  //Configuration portal and Wi-Fi reconnect
+  handleWiFi();
+
   //Handle OTA requests if needed
   handleBasicOTA();
 
-  handleWiFi();
-
-  //Handle Firebase reconnect
-  Firebase.ready();// Firebase.ready() should be called repeatedly to handle authentication tasks.
-
-  //check WiFi and reconnect if needed - looks that it reconnects without this code with checkWiFi
-  if (millis() - reconnectWiFiMillis > RECONNECT_WIFI_INTERVAL * 1000){
-    checkWiFi();
-    reconnectWiFiMillis = millis();
-  }
+  //Handle Firebase start and authentication
+  handleFirebase();
 
   //process al schedules
   if (millis() - updateSchedulesTiming > UPDATE_SCHEDULES_INTERVAL * 1000) {
@@ -79,32 +82,37 @@ void loop() {
   if (fbCommandResetReceived) {
     resetConfigAndSchedules();
   }
-  if (fbCommandSaveConfigReceived && fbCommandSaveSchedulesReceived) {
-    saveConfigToFirebase();
-    saveSchedulesToFirebase();
-  }
-  if (fbCommandLoadConfigReceived && fbCommandLoadSchedulesReceived) {
-    loadConfigFromFirebase();
-    loadSchedulesFromFirebase();
-  }
-  if (fbCommandSaveConfigReceived) {
-    saveConfigToFirebase();
-  }
-  if (fbCommandLoadConfigReceived) {
-    loadConfigFromFirebase();
-  }
-  if (fbCommandSaveSchedulesReceived) {
-    saveSchedulesToFirebase();
-  }
-  if (fbCommandLoadSchedulesReceived) {
-    loadSchedulesFromFirebase();
+  //These need Firebase. If the connection was lost after the command, they wait for it.
+  if (fbCommandWaiting() && fbReady()) {
+    if (fbCommandSaveConfigReceived && fbCommandSaveSchedulesReceived) {
+      saveConfigToFirebase();
+      saveSchedulesToFirebase();
+    }
+    if (fbCommandLoadConfigReceived && fbCommandLoadSchedulesReceived) {
+      loadConfigFromFirebase();
+      loadSchedulesFromFirebase();
+    }
+    if (fbCommandSaveConfigReceived) {
+      saveConfigToFirebase();
+    }
+    if (fbCommandLoadConfigReceived) {
+      loadConfigFromFirebase();
+    }
+    if (fbCommandSaveSchedulesReceived) {
+      saveSchedulesToFirebase();
+    }
+    if (fbCommandLoadSchedulesReceived) {
+      loadSchedulesFromFirebase();
+    }
   }
 
   //Persist and upload before the early return, so an idle loop still drains the journal.
   eventLogService();
 
   //wait for some period of second to collect and upload sensors only onece per UPDATE_INTERVAL seconds
-  if ((millis() - updateTiming < UPDATE_INTERVAL * 1000) && (!fbCommandRefreshReceived) && (!fbCommandSetReceived) && (!relayStatusChanged)) return;
+  //or to repeat an upload that was not possible earlier, so changes made offline reach Firebase
+  bool uploadDue = uploadPending && (millis() - uploadFailedAt >= UPLOAD_RETRY_INTERVAL * 1000) && fbReady();
+  if ((millis() - updateTiming < UPDATE_INTERVAL * 1000) && (!fbCommandRefreshReceived) && (!fbCommandSetReceived) && (!relayStatusChanged) && (!uploadDue)) return;
   updateTiming = millis();
 
   if (relayStatusChanged) {
@@ -138,7 +146,8 @@ void loop() {
   String diagnosticsError;
   if (refreshRequested) fbStoreDiagnostics(diagnosticsRequested, diagnosticsError);
 
-  fbStoreSensorData();
+  uploadPending = !fbStoreSensorData();
+  if (uploadPending) uploadFailedAt = millis();
   Serial.printf("Function fbStoreSensorData execution time: %u\n", millis() - updateTiming);
 
   //A newer command already replaced this one in Firebase; its own pass will answer

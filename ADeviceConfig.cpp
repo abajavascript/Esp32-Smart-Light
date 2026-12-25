@@ -85,6 +85,7 @@ const char * schedulesConfigDefault =
 //      "}";
 
 String schedulesConfig;
+bool schedulesUnpublished = false;
 
 boolean readDeviceConfig(String deviceConfigNew) {
   String previousConfig = deviceConfig;
@@ -326,6 +327,7 @@ boolean readSchedulesConfig(String schedulesConfigNew, String *errorOut) {
     //Read device configuration from EEPROM or use default in schedulesConfigDefault - which by default is empty array
     Preferences prefs;
     prefs.begin("smart-light");
+    schedulesUnpublished = !prefs.isKey("schedules-conf");
     schedulesConfig = prefs.getString("schedules-conf", schedulesConfigDefault);
     prefs.end();
     text = schedulesConfig;
@@ -369,12 +371,21 @@ boolean readSchedulesConfig(String schedulesConfigNew, String *errorOut) {
 
   // Replace the live list only after the payload parsed and, for a download, NVS accepted it.
   schedulesConfig = normalized;
+  if (fromOutside) schedulesUnpublished = false;
   Serial.printf("Initializing schedules...\n");
   schedules.clear();
   for (int i = 0; i < parsed.size(); i++) schedules.add(parsed.get(i));
   parsed.clear();
   Serial.printf("Done. #Schedules = %d\n", schedules.getLength());
   return true;
+}
+
+bool storeSchedulesConfig(void) {
+  Preferences prefs;
+  prefs.begin("smart-light");
+  size_t wrote = prefs.putString("schedules-conf", schedulesConfig);
+  prefs.end();
+  return wrote > 0;
 }
 
 void clearAllPreferences(void) {

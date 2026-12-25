@@ -5,6 +5,7 @@
 #include <TimeLib.h>
 #include <Timezone.h>
 #include <Dusk2Dawn.h>
+#include "AWiFi.h"
 
 /********* NTP staff **************/
 WiFiUDP ntpUDP;
@@ -14,8 +15,23 @@ TimeChangeRule uaEST = {"UAST", Last, Sun, Oct, 4, 120};   //UTC + 2 hours
 Timezone uaTimezone(uaEDT, uaEST);
 Dusk2Dawn deviceLocation(49.842957, 24.031111, 2);//Lviv latitude and longtitude and timezone
 
+#define NTP_RETRY_INTERVAL (30 * 1000UL) //ms to wait after a failed request
+
+//A failed request blocks for a second or more, and every schedule asks for the time.
+//Offline the clock keeps running from the last sample.
+static void syncClock(void) {
+  static bool failed = false;
+  static uint32_t failedAt = 0;
+  if (!wifiReady()) return;
+  if (failed && millis() - failedAt < NTP_RETRY_INTERVAL) return;
+  uint32_t started = millis();
+  //update() also returns false when no refresh is due, but then it returns at once
+  failed = !timeClient.update() && millis() - started >= 1000;
+  failedAt = millis();
+}
+
 time_t getNow(void){
-  timeClient.update();
+  syncClock();
   unsigned long rawTime = timeClient.getEpochTime();
   if (year(rawTime) < 2020) return 0; 
   rawTime = uaTimezone.toLocal(rawTime);
@@ -29,7 +45,7 @@ time_t getCachedNow(void) {
 }
 
 String getTimeAsPath(void) {
-  timeClient.update();
+  syncClock();
   unsigned long rawTime = timeClient.getEpochTime();
   if (year(rawTime) < 2020) return String(); //something wrong with time servers
   rawTime = uaTimezone.toLocal(rawTime);

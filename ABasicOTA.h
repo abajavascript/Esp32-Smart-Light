@@ -6,6 +6,7 @@
 //#include <ESPmDNS.h>
 //#include <WiFiUdp.h>
 #include <ArduinoOTA.h>
+#include "AWiFi.h"
 
 //personal passwords predefined
 #include "secret.h"
@@ -14,6 +15,7 @@
 #define OTA_PASSWORD "Admin"
 #endif
 
+//Settings only. handleBasicOTA() starts the listener once Wi-Fi is up.
 void initBasicOTA() {
 
   // Port defaults to 3232
@@ -55,12 +57,19 @@ void initBasicOTA() {
       else if (error == OTA_END_ERROR) Serial.println("OTA End Failed");
     });
 
-  ArduinoOTA.begin();
-
-  Serial.println("Basic OTA Ready");
 }
 
 void handleBasicOTA() {
+  static uint32_t otaSession = 0;
+  if (!wifiReady()) return;
+
+  //A new IP needs the UDP listener and mDNS started again
+  if (otaSession != wifiSession) {
+    if (otaSession) ArduinoOTA.end();
+    ArduinoOTA.begin();
+    otaSession = wifiSession;
+    Serial.printf("[%lu] OTA: ready\n", millis());
+  }
   ArduinoOTA.handle();
 }
 

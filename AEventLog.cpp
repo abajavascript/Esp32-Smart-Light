@@ -7,7 +7,6 @@
 
 #include <FirebaseESP32.h>
 #include <Preferences.h>
-#include <WiFi.h>
 #include <esp_system.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,6 +14,7 @@
 extern FirebaseData fbdo;
 extern String deviceId;
 extern ARelayArr relays;
+bool fbReady();  // AFirebase.h
 
 static const uint8_t EVENT_RAM = 32;
 static const uint8_t EVENT_NVS = 8;
@@ -292,13 +292,12 @@ static void markUploaded(uint8_t slot, uint16_t seq) {
 static void eventLogUploadOne() {
   static uint32_t notBefore = 0;
   if ((int32_t)(millis() - notBefore) < 0) return;
-  if (WiFi.status() != WL_CONNECTED) return;
   if (!deviceId.length()) return;
-  if (!Firebase.ready()) return;
 
   RelayEvent ev;
   uint8_t slot = 0;
   if (!copyOldestPending(&ev, &slot)) return;
+  if (!fbReady()) return;
 
   char beforeStr[17];
   char afterStr[17];
@@ -342,7 +341,8 @@ static void eventLogUploadOne() {
   bool ok = Firebase.set(fbdo, path.c_str(), json);
   Serial.printf("Store event %s to %s... %s\n", srcName(ev.src), path.c_str(), ok ? "ok" : fbdo.errorReason().c_str());
   if (!ok) {
-    notBefore = millis() + 2000;
+    // Without internet each try blocks loop() until it times out, so keep them rare.
+    notBefore = millis() + 30000;
     return;
   }
   markUploaded(slot, ev.seq);
