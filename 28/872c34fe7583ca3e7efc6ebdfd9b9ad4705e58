@@ -1,0 +1,67 @@
+AWiFi.h
+  s_1a8c9baa83af92::t_2f1243acadf189 12,16,18,21-22
+ABasicOTA.h
+  s_1a8c9baa83af92::t_20d60941b845cb 9
+  s_1a8c9baa83af92::t_47b112efc5b7ca 18
+  s_1a8c9baa83af92::t_8c80f5bff28279 63-72
+AWiFi.cpp
+  s_1a8c9baa83af92::t_329b1eec6c7c23 3-7,11-41,44,49,51-52,54-59,62-68,71-74,76,78-100,103,105
+ANTPTime.cpp
+  s_1a8c9baa83af92::t_bbc7f4397b03c2 18-32,34
+  s_1a8c9baa83af92::t_e877129bbc7a29 8
+  s_1a8c9baa83af92::t_d7659c4f0f05eb 48
+AFirebase.h
+  s_1a8c9baa83af92::t_af495227c0ed40 175
+  s_1a8c9baa83af92::t_4cc644e803d466 219,307,310-317,319,321-322,349-370,372-373
+  s_1a8c9baa83af92::t_d54de1c32fe4a1 300
+  s_1a8c9baa83af92::t_a73e05f84ecf3d 114-115,117
+  s_1a8c9baa83af92::t_9ea7099758286f 190
+  s_1a8c9baa83af92::t_ae39e7c5250fe8 184
+  s_1a8c9baa83af92::t_2e2de75bd4c7aa 229
+  s_1a8c9baa83af92::t_c8b981df049ea6 127
+  s_1a8c9baa83af92::t_3675bf25947baa 4
+  s_1a8c9baa83af92::t_cf2305ba794afb 44-73,77,347,374-375
+  s_1a8c9baa83af92::t_72a362eb43c734 86-88,91,95-97
+  s_1a8c9baa83af92::t_460b609f173164 328-339
+  s_1a8c9baa83af92::t_f0a7bfe9837a6f 273-293
+  s_1a8c9baa83af92::t_095ccb7bf27d9a 105-107
+  s_1a8c9baa83af92::t_e504939bcbc61b 215-218,220,327,340-346,348,371
+Esp32-Smart-Light.ino
+  s_1a8c9baa83af92::t_ee324c32c5850b 37,40,42,44,46-47,50
+  s_1a8c9baa83af92::t_2a155d50e31838 113-115
+  s_1a8c9baa83af92::t_06d4645ab7e784 15-17,19-20
+  s_1a8c9baa83af92::t_a1f6cdc828ba5d 54-58,60,63-64,66-67
+  s_1a8c9baa83af92::t_a226d8ea1f0fe3 85-106
+  s_1a8c9baa83af92::t_ce78f4ebb8eb3d 149-150
+README-scripts.md
+  s_1a8c9baa83af92::t_437459e08de11b 1-110
+AEventLog.cpp
+  s_1a8c9baa83af92::t_4cf57ba498307f 344-345
+  s_1a8c9baa83af92::t_80c88a3fa94718 300
+  s_1a8c9baa83af92::t_b0d1d6a4b97309 17
+ADeviceConfig.cpp
+  s_1a8c9baa83af92::t_20ece351c2445d 88,330,374,383-390
+ADeviceConfig.h
+  s_1a8c9baa83af92::t_e49f68fc2610b4 15-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28872c34fe7583ca3e7efc6ebdfd9b9ad4705e58",
+  "prompts": {},
+  "humans": {
+    "h_17b8d96e79ff1e": {
+      "author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1a8c9baa83af92": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "eccee15e-9edd-43dd-bedf-2c582fe44480",
+        "model": "auto-smart"
+      },
+      "human_author": "ABA JavaScript <abajavascript@gmail.com>"
+    }
+  }
+}
